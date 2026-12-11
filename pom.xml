@@ -10,8 +10,8 @@
     <url>http://maven.apache.org</url>
 
     <properties>
-        <maven.compiler.source>21</maven.compiler.source>
-        <maven.compiler.target>21</maven.compiler.target>
+        <maven.compiler.source>17</maven.compiler.source>
+        <maven.compiler.target>17</maven.compiler.target>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <selenium.version>4.51.0</selenium.version>
         <wdm.version>6.3.4</wdm.version>
@@ -19,7 +19,9 @@
         <extent.version>5.1.2</extent.version>
         <!-- Suite mặc định; đổi bằng: mvn test -DsuiteXmlFile=testng-csv.xml -->
         <suiteXmlFile>testng-datadriven.xml</suiteXmlFile>
+        <suiteXmlFile>testng-smoke.xml</suiteXmlFile>
     </properties>
+
 
     <dependencies>
         <dependency>

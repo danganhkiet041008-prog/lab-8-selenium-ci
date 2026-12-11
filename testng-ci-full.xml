@@ -1,0 +1,12 @@
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<suite name="CI Full Suite" parallel="classes" thread-count="3">
+    <test name="All Tests">
+        <classes>
+            <class name="LoginTest"/>
+            <class name="CartTest"/>
+            <class name="ProductTest"/>
+            <class name="CheckoutFlowTest"/>
+            <class name="CheckoutDataDrivenTest"/>
+        </classes>
+    </test>
+</suite>

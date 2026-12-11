@@ -1,0 +1,74 @@
+name: Selenium CI - Matrix
+
+on:
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: 'Chọn bộ test cần chạy'
+        required: true
+        default: smoke
+        type: choice
+        options:
+          - smoke
+          - regression
+          - full
+
+jobs:
+  test:
+    name: ${{ matrix.browser }} / ${{ inputs.suite }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chrome, edge]
+
+    env:
+      SUITE: ${{ inputs.suite }}
+      WDM_GITHUBTOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Chọn file suite theo lựa chọn
+        id: pick
+        run: |
+          case "$SUITE" in
+            smoke)      FILE=testng-smoke.xml ;;
+            regression) FILE=testng-regression.xml ;;
+            full)       FILE=testng-ci-full.xml ;;
+            *) echo "::error::Suite không hợp lệ: $SUITE"; exit 1 ;;
+          esac
+          echo "file=$FILE" >> "$GITHUB_OUTPUT"
+          echo "Sẽ chạy suite '$SUITE' (file $FILE) trên ${{ matrix.browser }}"
+
+      - name: Run Selenium tests
+        run: >
+          mvn -B test
+          -DsuiteXmlFile=${{ steps.pick.outputs.file }}
+          -Dbrowser=${{ matrix.browser }}
+          -Dheadless=true
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports-${{ matrix.browser }}-${{ inputs.suite }}
+          path: |
+            target/surefire-reports/
+            screenshots/
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Notify
+        if: always()
+        run: echo "[NOTIFY] browser=${{ matrix.browser }} suite=${{ inputs.suite }} status=${{ job.status }}"

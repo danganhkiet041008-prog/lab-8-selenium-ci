@@ -9,10 +9,6 @@ import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Optional;
 import org.testng.annotations.Parameters;
 
-/**
- * Lớp cha dùng chung: mở trình duyệt trước mỗi test, đóng sau mỗi test.
- * Tên trình duyệt lấy từ parameter "browser" trong testng.xml (mặc định chrome).
- */
 public abstract class BaseTest {
 
     protected static final By USERNAME_INPUT = By.id("user-name");
@@ -20,49 +16,61 @@ public abstract class BaseTest {
     protected static final By LOGIN_BUTTON = By.id("login-button");
     protected static final By ERROR_MESSAGE = By.cssSelector("[data-test='error']");
 
-    protected WebDriver driver;
-    protected WebDriverWait wait;
-    protected String browserName;
+    private static final ThreadLocal<WebDriver> DRIVER_THREAD = new ThreadLocal<>();
+    private static final ThreadLocal<WebDriverWait> WAIT_THREAD = new ThreadLocal<>();
+    private static final ThreadLocal<String> BROWSER_THREAD = new ThreadLocal<>();
 
     @Parameters({"browser", "headless"})
-    @BeforeMethod
+    @BeforeMethod(alwaysRun = true)
     public void setUp(@Optional("chrome") String browser, @Optional("false") String headless) {
-        browserName = browser;
-        System.out.println("[SETUP] browser=" + browser + ", headless=" + headless);
-        driver = DriverFactory.create(browser, Boolean.parseBoolean(headless));
-        wait = new WebDriverWait(driver, Duration.ofSeconds(10));
+        String targetBrowser = System.getProperty("browser", browser);
+        String isHeadless = System.getProperty("headless", headless);
+
+        BROWSER_THREAD.set(targetBrowser);
+        System.out.println("[SETUP] browser=" + targetBrowser + ", headless=" + isHeadless);
+
+        WebDriver webDriver = DriverFactory.create(targetBrowser, Boolean.parseBoolean(isHeadless));
+        DRIVER_THREAD.set(webDriver);
+        WAIT_THREAD.set(new WebDriverWait(webDriver, Duration.ofSeconds(10)));
     }
 
     @AfterMethod(alwaysRun = true)
     public void tearDown(ITestResult result) {
-        if (driver == null) {
+        WebDriver webDriver = driver();
+        if (webDriver == null) {
             return;
         }
-        if (result.getStatus() == ITestResult.FAILURE) {
-            System.out.println("[FAILED] " + result.getName() + " | url = " + currentUrlSafely());
-            ScreenshotUtil.take(driver, "FAILED-" + browserName + "-" + result.getName());
+        try {
+            if (result.getStatus() == ITestResult.FAILURE) {
+                System.out.println("[FAILED] " + result.getName() + " | url = " + currentUrlSafely());
+                ScreenshotUtil.take(webDriver, "FAILED-" + BROWSER_THREAD.get() + "-" + result.getName());
+            }
+        } finally {
+            webDriver.quit();
+            DRIVER_THREAD.remove();
+            WAIT_THREAD.remove();
+            BROWSER_THREAD.remove();
         }
-        driver.quit();
     }
 
     protected WebDriver driver() {
-        return driver;
+        return DRIVER_THREAD.get();
     }
 
     protected WebDriverWait waiter() {
-        return wait;
+        return WAIT_THREAD.get();
     }
 
     protected void openLoginPage() {
-        driver.get("https://saucedemo.com");
+        driver().get("https://saucedemo.com");
     }
 
     protected void login(String username, String password) {
-        driver.findElement(USERNAME_INPUT).clear();
-        driver.findElement(USERNAME_INPUT).sendKeys(username);
-        driver.findElement(PASSWORD_INPUT).clear();
-        driver.findElement(PASSWORD_INPUT).sendKeys(password);
-        driver.findElement(LOGIN_BUTTON).click();
+        driver().findElement(USERNAME_INPUT).clear();
+        driver().findElement(USERNAME_INPUT).sendKeys(username);
+        driver().findElement(PASSWORD_INPUT).clear();
+        driver().findElement(PASSWORD_INPUT).sendKeys(password);
+        driver().findElement(LOGIN_BUTTON).click();
     }
 
     protected void loginAsStandardUser() {
@@ -72,7 +80,7 @@ public abstract class BaseTest {
 
     private String currentUrlSafely() {
         try {
-            return driver.getCurrentUrl();
+            return driver().getCurrentUrl();
         } catch (RuntimeException e) {
             return "(cannot read url: " + e.getClass().getSimpleName() + ")";
         }
