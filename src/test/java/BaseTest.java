@@ -20,18 +20,25 @@ public abstract class BaseTest {
     private static final ThreadLocal<WebDriverWait> WAIT_THREAD = new ThreadLocal<>();
     private static final ThreadLocal<String> BROWSER_THREAD = new ThreadLocal<>();
 
+    protected WebDriver driver;
+    protected WebDriverWait wait;
+    protected String browserName;
+
     @Parameters({"browser", "headless"})
     @BeforeMethod(alwaysRun = true)
     public void setUp(@Optional("chrome") String browser, @Optional("false") String headless) {
         String targetBrowser = System.getProperty("browser", browser);
         String isHeadless = System.getProperty("headless", headless);
 
+        browserName = targetBrowser;
         BROWSER_THREAD.set(targetBrowser);
         System.out.println("[SETUP] browser=" + targetBrowser + ", headless=" + isHeadless);
 
-        WebDriver webDriver = DriverFactory.create(targetBrowser, Boolean.parseBoolean(isHeadless));
-        DRIVER_THREAD.set(webDriver);
-        WAIT_THREAD.set(new WebDriverWait(webDriver, Duration.ofSeconds(10)));
+        driver = DriverFactory.create(targetBrowser, Boolean.parseBoolean(isHeadless));
+        wait = new WebDriverWait(driver, Duration.ofSeconds(10));
+
+        DRIVER_THREAD.set(driver);
+        WAIT_THREAD.set(wait);
     }
 
     @AfterMethod(alwaysRun = true)
@@ -54,11 +61,11 @@ public abstract class BaseTest {
     }
 
     protected WebDriver driver() {
-        return DRIVER_THREAD.get();
+        return DRIVER_THREAD.get() != null ? DRIVER_THREAD.get() : driver;
     }
 
     protected WebDriverWait waiter() {
-        return WAIT_THREAD.get();
+        return WAIT_THREAD.get() != null ? WAIT_THREAD.get() : wait;
     }
 
     protected void openLoginPage() {
