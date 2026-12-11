@@ -1,5 +1,6 @@
 import java.time.Duration;
 
+import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.support.ui.WebDriverWait;
 import org.testng.ITestResult;
@@ -13,6 +14,11 @@ import org.testng.annotations.Parameters;
  * Tên trình duyệt lấy từ parameter "browser" trong testng.xml (mặc định chrome).
  */
 public abstract class BaseTest {
+
+    protected static final By USERNAME_INPUT = By.id("user-name");
+    protected static final By PASSWORD_INPUT = By.id("password");
+    protected static final By LOGIN_BUTTON = By.id("login-button");
+    protected static final By ERROR_MESSAGE = By.cssSelector("[data-test='error']");
 
     protected WebDriver driver;
     protected WebDriverWait wait;
@@ -33,11 +39,35 @@ public abstract class BaseTest {
             return;
         }
         if (result.getStatus() == ITestResult.FAILURE) {
-            // Kỹ thuật debug: ghi lại URL hiện tại và chụp ảnh ngay lúc test fail
             System.out.println("[FAILED] " + result.getName() + " | url = " + currentUrlSafely());
             ScreenshotUtil.take(driver, "FAILED-" + browserName + "-" + result.getName());
         }
         driver.quit();
+    }
+
+    protected WebDriver driver() {
+        return driver;
+    }
+
+    protected WebDriverWait waiter() {
+        return wait;
+    }
+
+    protected void openLoginPage() {
+        driver.get("https://saucedemo.com");
+    }
+
+    protected void login(String username, String password) {
+        driver.findElement(USERNAME_INPUT).clear();
+        driver.findElement(USERNAME_INPUT).sendKeys(username);
+        driver.findElement(PASSWORD_INPUT).clear();
+        driver.findElement(PASSWORD_INPUT).sendKeys(password);
+        driver.findElement(LOGIN_BUTTON).click();
+    }
+
+    protected void loginAsStandardUser() {
+        openLoginPage();
+        login("standard_user", "secret_sauce");
     }
 
     private String currentUrlSafely() {
