@@ -3,24 +3,35 @@ import org.testng.Assert;
 import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
-/**
- * Bài 4: quy trình 14 bước Login -> Sắp xếp -> Thêm giỏ hàng -> Checkout -> Logout,
- * chạy với 3 bộ dữ liệu. Dùng Explicit Wait (trong Page Object), xử lý 3 loại exception
- * (StaleElement, NoSuchElement trong BasePage; Timeout ở test) và log từng bước.
- */
 public class CheckoutDataDrivenTest extends BaseTest {
 
     private static final int TOTAL_STEPS = 14;
 
     @DataProvider(name = "checkoutData")
     public Object[][] checkoutData() {
-        return new Object[][]{
+        List<Object[]> data = new ArrayList<>(Arrays.asList(new Object[][]{
                 {"A backpack", "sauce-labs-backpack", "Sauce Labs Backpack", "An", "Nguyen", "70000"},
                 {"B bike_light", "sauce-labs-bike-light", "Sauce Labs Bike Light", "Binh", "Tran", "10000"},
                 {"C bolt_t_shirt", "sauce-labs-bolt-t-shirt", "Sauce Labs Bolt T-Shirt", "Chi", "Le", "55000"},
-        };
+        }));
+
+        // Khi chạy workflow với intentional_fail = true (-DintentionalFail=true), thêm bộ dữ liệu cố tình sai
+        if (Boolean.getBoolean("intentionalFail")) {
+            data.add(new Object[]{
+                    "D INTENTIONAL_FAIL",
+                    "sauce-labs-backpack",
+                    "Ten San Pham Co Tinh Sai",
+                    "Test",
+                    "Fail",
+                    "99999"
+            });
+        }
+
+        return data.toArray(new Object[0][]);
     }
 
     @Test(dataProvider = "checkoutData", description = "Checkout 14 bước với nhiều bộ dữ liệu")
